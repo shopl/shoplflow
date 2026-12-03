@@ -1,5 +1,12 @@
 # test-env
 
+## 0.0.341
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @shoplflow/base@0.49.10
+
 ## 0.0.340
 
 ### Patch Changes
