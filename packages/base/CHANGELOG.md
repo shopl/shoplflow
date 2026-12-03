@@ -1,5 +1,12 @@
 # @shoplflow/base
 
+## 0.49.10
+
+### Patch Changes
+
+- Updated dependencies [[`6ada303681d5e80e7864503a306bc85b3c1e2461`](https://github.com/shopl/shoplflow/commit/6ada303681d5e80e7864503a306bc85b3c1e2461)]:
+  - @shoplflow/shopl-assets@0.12.59
+
 ## 0.49.9
 
 ### Patch Changes

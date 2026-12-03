@@ -1,5 +1,11 @@
 # @shoplflow/shopl-assets
 
+## 0.12.59
+
+### Patch Changes
+
+- [#884](https://github.com/shopl/shoplflow/pull/884) [`6ada303681d5e80e7864503a306bc85b3c1e2461`](https://github.com/shopl/shoplflow/commit/6ada303681d5e80e7864503a306bc85b3c1e2461) Thanks [@github-actions](https://github.com/apps/github-actions)! - icon 추가
+
 ## 0.12.58
 
 ### Patch Changes
