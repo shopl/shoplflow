@@ -24,6 +24,7 @@ import IcAnnualMedium from './IcAnnualMedium';
 import IcApprovalMedium from './IcApprovalMedium';
 import IcArticleMedium from './IcArticleMedium';
 import IcAsc from './IcAsc';
+import IcAssetLine from './IcAssetLine';
 import IcAttachment from './IcAttachment';
 import IcAttendanceMedium from './IcAttendanceMedium';
 import IcAutorityLine from './IcAutorityLine';
@@ -410,6 +411,7 @@ const icons = {
   'approval-medium': IcApprovalMedium,
   'article-medium': IcArticleMedium,
   asc: IcAsc,
+  'asset-line': IcAssetLine,
   attachment: IcAttachment,
   'attendance-medium': IcAttendanceMedium,
   'autority-line': IcAutorityLine,
@@ -799,6 +801,7 @@ export {
   IcApprovalMedium as ApprovalMediumIcon,
   IcArticleMedium as ArticleMediumIcon,
   IcAsc as AscIcon,
+  IcAssetLine as AssetLineIcon,
   IcAttachment as AttachmentIcon,
   IcAttendanceMedium as AttendanceMediumIcon,
   IcAutorityLine as AutorityLineIcon,

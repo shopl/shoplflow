@@ -7,9 +7,9 @@
     "shopl",
     "hada"
   ],
-  "count": 488,
+  "count": 489,
   "countByDomain": {
-    "shopl": 384,
+    "shopl": 385,
     "hada": 104
   },
   "icons": [
@@ -270,6 +270,16 @@
       "importFrom": "@shoplflow/shopl-assets",
       "keywords": [
         "asc"
+      ]
+    },
+    {
+      "name": "IcAssetLine",
+      "alias": "AssetLineIcon",
+      "domain": "shopl",
+      "importFrom": "@shoplflow/shopl-assets",
+      "keywords": [
+        "asset",
+        "line"
       ]
     },
     {
