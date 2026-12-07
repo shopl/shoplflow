@@ -16,6 +16,11 @@ interface PlaygroundProps extends TitleGroupProps, TitleGroupHelpIconProps {
 
 /** 컴포넌트별 변경 이력 (최신이 위). 스토리 Docs에 표시됩니다. */
 const COMPONENT_CHANGELOG: ComponentChangelogEntry[] = [
+  {
+    version: '1.1',
+    date: '2026-12-07',
+    changes: ['HeaderBox에 sizeVar 추가 (S: 최소 높이 32px, depth 3용). 기본값 M(40px)은 그대로'],
+  },
   { version: '1.0', date: '2026-04-22', changes: ['Storybook Docs에 버전·Changelog 섹션 추가'] },
 ];
 
@@ -201,6 +206,48 @@ Depth3.parameters = {
   design: {
     type: 'figma',
     url: FIGMA_URL,
+  },
+};
+
+/** depth 3 헤더 줄을 Figma 스펙(최소 높이 32px)으로 쓰려면 HeaderBox에 sizeVar='S'를 넘깁니다. */
+export const Depth3HeaderBoxSmall: StoryFn<TitleGroupProps> = () => {
+  return (
+    <Stack.Horizontal width='600px'>
+      <TitleGroup depth={3}>
+        <TitleGroup.HeaderBox sizeVar='S'>
+          <TitleGroup.Header
+            title='Title'
+            isRequired={true}
+            count='00'
+            helpIconProps={{
+              tooltipPlacement: 'right',
+              tooltipOffsetValue: 4,
+              tooltipMessage: 'Tooltip 노출',
+              onClick: () => {
+                return;
+              },
+            }}
+          />
+          <TitleGroup.Actions>
+            <Button styleVar='SECONDARY' sizeVar='S'>
+              Button
+            </Button>
+            <div
+              style={{ width: '20px', height: '20px', backgroundColor: `${colorTokens.shopl100}`, marginInline: '4px' }}
+            />
+            <Switch activeColor='primary300' />
+          </TitleGroup.Actions>
+        </TitleGroup.HeaderBox>
+        <TitleGroup.Description description='paragraph2' />
+      </TitleGroup>
+    </Stack.Horizontal>
+  );
+};
+
+Depth3HeaderBoxSmall.parameters = {
+  design: {
+    type: 'figma',
+    url: 'https://www.figma.com/design/KBxc4vIDtpSu2JlE4tKYIx/--26--Shopl-Flow?node-id=20872-1478',
   },
 };
 
