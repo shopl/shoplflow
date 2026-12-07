@@ -7,6 +7,8 @@ import { getNextColor } from '../../utils/getNextColor';
 
 export const getTypographyBySize = (size?: TagOptionProps['sizeVar']): TypographyTokens => {
   switch (size) {
+    case 'XXS':
+      return 'caption2_700';
     case 'XS':
       return 'caption_400';
     case 'S':
@@ -20,6 +22,12 @@ export const getTypographyBySize = (size?: TagOptionProps['sizeVar']): Typograph
 
 const getTagStyleBySize = (size?: TagOptionProps['sizeVar']) => {
   switch (size) {
+    case 'XXS':
+      return css`
+        height: 16px;
+        padding: 0 4px;
+        border-radius: 4px;
+      `;
     case 'XS':
       return css`
         height: 20px;
@@ -48,6 +56,10 @@ const getTagStyleBySize = (size?: TagOptionProps['sizeVar']) => {
 
 const getRadiusBySize = (size?: TagOptionProps['sizeVar']) => {
   switch (size) {
+    case 'XXS':
+      return css`
+        border-radius: 12px;
+      `;
     case 'XS':
       return css`
         border-radius: 12px;

@@ -7,6 +7,7 @@ import { buildComponentDocsMarkdown, getLatestComponentVersion, type ComponentCh
 
 /** 컴포넌트별 변경 이력 (최신이 위). 스토리 Docs에 표시됩니다. */
 const COMPONENT_CHANGELOG: ComponentChangelogEntry[] = [
+  { version: '1.1', date: '2026-12-02', changes: ['sizeVar XXS(높이 16px, caption2_700) 추가'] },
   { version: '1.0', date: '2026-04-22', changes: ['Storybook Docs에 버전·Changelog 섹션 추가'] },
 ];
 
@@ -127,6 +128,24 @@ export const ExtraSmallSize: Story = {
   render: (args) => (
     <Stack>
       <Tag {...args} />
+    </Stack>
+  ),
+};
+
+export const ExtraExtraSmallSize: Story = {
+  args: {
+    sizeVar: 'XXS',
+    styleVar: 'SOLID',
+    children: 'XXS',
+  },
+  render: (args) => (
+    <Stack direction='row' spacing='spacing08' align='center'>
+      <Tag {...args} styleVar='SOLID' />
+      <Tag {...args} styleVar='TINT' />
+      <Tag {...args} styleVar='LINE' />
+      <Tag {...args} styleVar='SOLID' radius />
+      <Tag {...args} styleVar='TINT' radius />
+      <Tag {...args} styleVar='LINE' radius />
     </Stack>
   ),
 };

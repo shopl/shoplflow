@@ -16,6 +16,7 @@ export const TagStyleVariants = {
 } as const;
 
 export const TagSizeVariants = {
+  XXS: 'XXS',
   XS: 'XS',
   S: 'S',
   M: 'M',
