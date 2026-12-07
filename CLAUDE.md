@@ -139,7 +139,7 @@ SHF 티켓(예: `[shoplflow] Tag v1.1`) 작업은 `task-workflow` 스킬로 시�
 |------|------|
 | `task-workflow` | 허브. 티켓이 없으면 SHF 에픽+하위 작업 생성, `tasks/<KEY>/meta.yaml`(gitignore, 로컬 기록)로 단계 확인 후 라우팅 |
 | `task-component` | 티켓 읽기 → 코드·스토리·컴포넌트 changelog 버전·MCP 메타데이터·changeset → 프론트엔드 리뷰어 지정 PR, Jira 진행 중 → 검토 중 |
-| `task-release` | PR Approve → 자동 버전업(`design-approved-release.yml`, PR 브랜치에 커밋) → 사람이 머지 → main push로 바로 npm 배포 → 결과 확인·Jira 완료. Version Packages PR은 만들지 않는다 |
+| `task-release` | PR 머지 → 자동 버전업·배포(`changesets-workflow.yml`: main에 버전업 커밋 직접 push, 막히면 자동 PR 즉시 머지) 결과 확인 → Jira 완료. Version Packages PR을 사람이 머지할 일 없음 |
 
 - 필요한 것: Atlassian(Jira) MCP 로그인, `gh auth login`. 외부 서버·API 토큰 설정 없음.
 - 컴포넌트 버전은 티켓 제목의 버전을 따르고, 각 컴포넌트 `*.stories.tsx`의 changelog 배열 맨 앞에 기록한다 (패키지 버전인 changeset과 별개).

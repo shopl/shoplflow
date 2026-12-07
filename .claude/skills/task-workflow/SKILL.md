@@ -9,8 +9,8 @@ shoplflow 컴포넌트 작업을 **Jira 티켓 하나 = 브랜치 하나 = PR �
 허브는 단계 확인과 라우팅만 하고, 실제 작업은 owner skill이 한다.
 
 ```
-(ticket) → intake → spec → build → verify → pr → approve → bump → merge → release → done
- 허브      └──────────── task-component ────────────┘   └──────── 자동 + task-release ────────┘
+(ticket) → intake → spec → build → verify → pr → approve → merge → release → done
+ 허브      └──────────── task-component ────────────┘   └──── 리뷰어 + 자동 + task-release ────┘
 ```
 
 `(ticket)`은 티켓이 없을 때만 한다 (아래 **0. 티켓 생성**).
@@ -18,13 +18,12 @@ shoplflow 컴포넌트 작업을 **Jira 티켓 하나 = 브랜치 하나 = PR �
 | 단계 | 누가 | Jira 상태 |
 |------|------|-----------|
 | intake ~ pr | `task-component` (로컬). PR 만들 때 프론트엔드 리뷰어를 고른다 | 진행 중 → (PR 후) 에픽·[DEV] 검토 중 |
-| approve | 리뷰어가 GitHub PR에서 **Approve** (머지는 아직 안 누름) | — |
-| bump | **자동** — `design-approved-release.yml` → `changesets-workflow.yml`이 PR 브랜치에 버전업 커밋을 push하고 PR에 "이제 머지하세요" 댓글 | — |
+| approve | 리뷰어가 GitHub PR에서 **Approve** | — |
 | merge | 사람(리뷰어 또는 작성자)이 PR 머지 | — |
-| release | **자동** — main push → `changesets-workflow.yml` Release job이 바로 npm 배포 | — |
+| release | **자동** — main push → `changesets-workflow.yml` Release job이 main에서 버전업 커밋 → npm 배포 | — |
 | done | `task-release` (로컬) — 결과 확인 + Jira 정리 | 완료 (실패 시 검토 중 유지) |
 
-**PR은 하나뿐이다.** 버전업을 PR 안에서 끝내므로 "Version Packages" PR은 생기지 않는다. 버전업 전에 머지되면 Release job은 배포도, Version Packages PR 생성도 하지 않고 Slack으로 알리기만 한다 (E10).
+**PR 머지 = 배포. PR은 하나뿐이다.** 머지되면 Release job이 최신 main에서 `pnpm run version`으로 버전업 커밋을 만들고 main에 직접 push한 뒤(A) 바로 npm에 배포한다. main 보호 규칙에 막히면 자동 PR(`changeset-release/auto-<run>`)을 만들어 즉시 자동 머지하고(B) 이어서 배포한다. 사람이 Version Packages PR을 머지할 일은 없다. 버전은 머지 순서대로 정해지므로 PR끼리 버전이 충돌하지 않는다.
 크로매틱은 화면 미리보기용이다 (배포 조건 아님). 크로매틱 업로드와 Jira는 로컬 Claude가 한다 (GitHub Secrets 추가 없음).
 
 ### 프론트엔드 리뷰어
@@ -38,7 +37,7 @@ PR 리뷰어는 아래 중에서 사용자가 고른다 (여러 명 가능). 작
 | velo | `velo-kim` |
 | eunseo | `Eunseo-jo` |
 
-(2026-12 기준. 팀이 바뀌면 이 표를 고친다. 저장소 멤버의 Approve만 버전업을 시작한다.)
+(2026-12 기준. 팀이 바뀌면 이 표를 고친다.)
 
 ## 준비물 (사용자별 1회)
 
@@ -54,7 +53,7 @@ MCP가 연결되어 있지 않으면 진행하지 말고 연결 방법만 안내
 2. 시작할 때 항상 `tasks/<KEY>/meta.yaml`을 먼저 읽는다. 없으면 [templates/meta.yaml](templates/meta.yaml)로 만든다.
 3. 단계를 건너뛰지 않는다. 앞 단계 산출물이 없으면 그 단계부터 진행한다.
 4. `tasks/`는 **로컬 기록**(gitignore)이다. 다른 사람이 이어받으면 meta.yaml이 없을 수 있으므로, owner skill은 티켓·브랜치·PR에서 상태를 다시 읽어 복원한다.
-5. 되돌리기 어려운 작업(티켓 생성, 브랜치 push, PR 생성·리뷰어 지정, 버전업 실행, Jira 완료 처리)은 실행 직전에 사용자에게 확인한다.
+5. 되돌리기 어려운 작업(티켓 생성, 브랜치 push, PR 생성·리뷰어 지정, 배포 재실행, Jira 완료 처리)은 실행 직전에 사용자에게 확인한다.
 6. 비밀번호·토큰은 meta.yaml, 커밋, Jira 댓글 어디에도 남기지 않는다.
 
 ## Workflow
@@ -122,9 +121,8 @@ meta.yaml이 없거나 오래됐으면 실제 상태로 판단한다.
 | 브랜치 없음 | intake | `task-component` |
 | 브랜치 있음, PR 없음 | build / verify | `task-component` (이어서) |
 | PR open, CI 진행 중·실패 | pr | `task-component`의 PR 단계에서 CI 확인·수정 |
-| PR open, CI 통과, 최신 커밋 Approve 없음 | approve | 리뷰어 승인 대기 안내 (Approve하면 자동 버전업) |
-| PR open, Approve됨, 버전업 커밋 없음 | bump | 자동 버전업 진행 중이거나 막힘. `task-release`로 확인 (PR의 ⛔ 댓글) |
-| PR open, 버전업 커밋 있음 | merge | "PR을 머지하면 바로 배포돼요" 안내 (머지는 사람이 함) |
+| PR open, CI 통과, Approve 없음 | approve | 리뷰어 승인 대기 안내 |
+| PR open, Approve됨 | merge | "PR을 머지하면 자동으로 버전업·배포돼요" 안내 (머지는 사람이 함) |
 | PR merged, Jira 미완료 | release | `task-release` (결과 확인 + 티켓 정리) |
 | PR merged, Jira 완료 | done | 종료 |
 
@@ -145,32 +143,24 @@ gh pr list --state all --search "<KEY>" --json number,state,headRefName,url
 | "SHF-123 어디까지 했어?" | 3번 표로 판단 후 요약만 |
 | "리뷰어가 수정 요청했어", "배포가 안 돼" | 아래 예외 표로 판단 → 해당 skill |
 
-## 예외 상황 (E1~E10)
+## 예외 상황
 
-정상 흐름: `티켓 읽기 → 코드·검사 → PR(리뷰어 지정) → 리뷰어 Approve → 버전업 전 확인(최신 커밋 승인, changeset, CI) → PR 브랜치에 버전업 커밋 → 사람이 머지 → main push로 npm 배포 → 결과 확인·Jira 완료`
-
-**공통 규칙: 승인 뒤 코드가 바뀌어 새 커밋이 생기면 이전 승인은 무효로 본다.** 최신 커밋을 다시 Approve받는다. (GitHub 승인은 커밋 단위로 남아서, 크로매틱처럼 승인이 자동으로 이어 붙지 않는다.)
+정상 흐름: `티켓 읽기 → 코드·검사 → PR(리뷰어 지정) → 리뷰어 Approve → 사람이 머지 → (자동) main 버전업 커밋 → npm 배포 → 결과 확인·Jira 완료`
 
 | # | 상황 | 어떻게 알게 되나 | 돌아갈 단계 | 할 일 | skill |
 |---|------|-----------------|-------------|-------|-------|
 | E1 | 리뷰어 수정 요청 (Request changes·댓글) | PR 리뷰 | **코드·검사** | 수정 → push → 리뷰어에게 재리뷰 요청 → 재승인 | task-component |
-| E3 | 버전업 전 확인 실패 (changeset 없음, 필수 CI 실패) | PR에 ⛔ 댓글 | **코드·검사** | 고쳐서 push → 재승인 | task-component |
-| E3' | 필수 CI가 30분 안에 안 끝남 / CI가 안 돎 | PR에 ⛔ 댓글 | **버전업** | 코드 그대로. CI 끝난 뒤 다시 Approve하거나 `check-approval.sh <PR> --execute` | task-release |
-| E4 | 승인 후 커밋 추가 | PR에 ⛔ 댓글, 또는 버전업 workflow "승인된 커밋인지 확인" 실패 | **PR** | 최신 커밋 재리뷰 → 재승인 | task-component |
-| E6 | 버전업 실패 / 배포 실패 | Slack ❌ + PR 실패 댓글 | 머지 전: **코드·검사** / 머지 후: **배포** | 버전업(머지 전) 실패면 원인 고친 뒤 재승인. 배포(머지 후) 실패면 npm 버전 확인 후 Release job 재실행. Jira는 검토 중 유지 | task-release |
+| E3 | 머지 전 확인 실패 (changeset 없음, 필수 CI `build-test`·`check` 실패) | PR 체크 | **코드·검사** | 고쳐서 push → 재승인. changeset 없이 머지하면 버전이 안 올라가 배포되지 않는다 | task-component |
+| E6 | 배포 실패 | Slack ❌, Release job 실패 | **배포** | 로그로 판단. 버전업 커밋은 됐는데 publish만 실패했으면 npm 버전 확인 후 Release job 재실행 (`gh workflow run changesets-workflow.yml --ref main` 또는 `gh run rerun <id> --failed`). 빌드 실패면 새 PR로 고친다. Jira는 검토 중 유지 | task-release |
 | E7 | 배포 후 수정 필요 | 사용자 요청 | **처음부터 (새 PR)** | `feature/<KEY>-fix` 새 브랜치 → 새 PR. 컴포넌트 버전은 티켓 제목 버전, changeset 종류는 사용자에게 확인 | task-component |
-| E9 | 버전업 뒤 다른 배포가 먼저 머지돼 충돌 | PR이 conflict, `check-approval.sh`의 E9 안내 | **버전업** | 버전업 커밋을 되돌리고(`git revert <버전업 커밋>`) main을 합쳐 push → changeset이 돌아오면 재승인 → 다시 버전업 | task-release |
-| E10 | 버전업 전에 머지됨 | Slack ⚠️ "버전업 없이 머지됨", Release job 경고 | **배포** | 배포·Version Packages PR 모두 건너뛴 상태. 남은 changeset은 다음 PR 버전업 때 같이 배포된다. 지금 배포가 필요하면 사용자에게 알리고 개발자에게 요청 (main 보호로 직접 버전업 push 불가) | task-release |
 
-(E2·E5·E8은 크로매틱 승인 배포 때의 예외라 없어졌다. 번호는 기존 기록과 맞추려고 그대로 둔다.)
+(E2·E4·E5·E8은 예전 크로매틱 승인 배포 때의 예외라 없어졌다. 번호는 기존 기록과 맞추려고 그대로 둔다.)
 
-- **버전업 커밋이 붙기 전에는 머지하지 않는다** (E10 예방). 리뷰어에게도 "Approve만 누르고, ✅ 버전업 댓글이 달리면 머지"라고 안내한다.
-- **버전업 뒤에는 머지할 때까지 그 브랜치에 push하지 않는다.** (E4·E9 예방)
-- 승인을 받기 **전에** main을 따라잡아야 하면 그때 rebase한다. 버전업 workflow도 main을 합친 뒤 버전업한다.
-- 수동 버전업(`--execute`)은 항상 사용자 확인 후, 사용자가 직접 실행하게 안내한다.
+- **머지하기 전에** changeset과 필수 CI(`build-test`, `check`)를 확인한다. 머지가 곧 배포다.
+- 배포 재실행은 항상 사용자 확인 후 한다.
 
 ## Non-goals
 
 - 컴포넌트 구현 세부 → `task-component`
-- 버전업·배포 확인·Jira 완료 처리 → `task-release`
+- 배포 확인·Jira 완료 처리 → `task-release`
 - 아이콘·토큰 변경은 기존 자동화(`icon-automation.yml`, `token-update-workflow.yml`)를 쓴다. 이 워크플로우 대상이 아니다.
