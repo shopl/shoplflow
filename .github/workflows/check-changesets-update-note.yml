@@ -48,6 +48,13 @@ jobs:
             exit 0
           fi
 
+          # PR 승인 버전업 뒤에는 changeset이 소비되어 없다. 버전업 커밋이 있으면 통과.
+          git fetch -q origin main
+          if git log --format=%s origin/main..HEAD | grep -q 'ci(changesets): version packages'; then
+            echo "PR 승인 버전업 커밋이 있어 통과합니다."
+            exit 0
+          fi
+
           if [[ ! $(find .changeset -name '*.md' ! -name 'README.md') ]]; then
             echo "No MD files other than README.md found in .changesets folder, failing the check."
             exit 1
