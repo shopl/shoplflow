@@ -2,7 +2,7 @@
   "source": "packages/base/src/components (each *.stories.tsx)",
   "importFrom": "@shoplflow/base",
   "count": 43,
-  "exampleCount": 158,
+  "exampleCount": 159,
   "modules": [
     {
       "name": "AnnualDatepicker",
@@ -914,6 +914,11 @@
           "story": "ExtraSmallSize",
           "args": "{\n    sizeVar: 'XS',\n    styleVar: 'TINT',\n    children: 'XS',\n  }",
           "code": "<Stack>\n      <Tag {...args} />\n    </Stack>"
+        },
+        {
+          "story": "ExtraExtraSmallSize",
+          "args": "{\n    sizeVar: 'XXS',\n    styleVar: 'SOLID',\n    children: 'XXS',\n  }",
+          "code": "<Stack direction='row' spacing='spacing08' align='center'>\n      <Tag {...args} styleVar='SOLID' />\n      <Tag {...args} styleVar='TINT' />\n      <Tag {...args} styleVar='LINE' />\n      <Tag {...args} styleVar='SOLID' radius />\n      <Tag {...args} styleVar='TINT' radius />\n      <Tag {...args} styleVar='LINE' radius />\n    </Stack>"
         }
       ]
     },

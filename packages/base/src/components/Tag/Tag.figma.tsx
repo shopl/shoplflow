@@ -12,6 +12,7 @@ figma.connect(Tag, 'https://www.figma.com/design/KBxc4vIDtpSu2JlE4tKYIx/--26--Sh
       m: 'M',
       s: 'S',
       xs: 'XS',
+      xxs: 'XXS',
     }),
     radius: figma.enum('borderRadius', {
       true: true,

@@ -2916,6 +2916,7 @@
         {
           "prop": "sizeVar",
           "values": [
+            "XXS",
             "XS",
             "S",
             "M"
