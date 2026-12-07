@@ -2,7 +2,7 @@ ticket: SHF-000
 summary: "" # 예: "[shoplflow] Tag v1.1"
 url: "https://shoplworks.atlassian.net/browse/SHF-000"
 owner: "" # 워크플로우 담당자 (사용자 확인값)
-stage: intake # intake | spec | build | verify | pr | approve | bump | merge | release | done
+stage: intake # intake | spec | build | verify | pr | approve | merge | release | done
 created_at: ""
 updated_at: ""
 
@@ -26,8 +26,8 @@ chromatic: # 미리보기용 (배포 조건 아님)
   storybook_url: null # pnpm chromatic:base 출력
 
 release:
-  bump_run_id: null # PR 승인 버전업 run (workflow_dispatch)
   run_id: null # 머지 후 Release run (push)
+  mode: null # direct(main 직접 버전업) | pr(자동 PR 머지)
   result: null # success | failure
   published: [] # 예: ["@shoplflow/base@0.49.0"]
 
