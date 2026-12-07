@@ -92,7 +92,7 @@ description: SHF 티켓(예: "[shoplflow] Tag v1.1")을 받아 컴포넌트를 �
    Code Connect: Tag.figma.tsx의 size enum에 XXS 추가 (파일 없으면 "없음")
    문서: 없음 (packages/skills에 Tag size 목록이 없음. 있으면 "shoplflow-components의 … 갱신")
    changelog: "XXS 사이즈 추가"
-   changeset: @shoplflow/base ? (major / minor / patch — 사용자에게 확인)
+   changeset: @shoplflow/base ? (추천 patch / minor / major — 사용자에게 확인)
    ```
 
    Figma에 없는 값(높이·여백 등)은 지어내지 않고 질문한다.
@@ -192,13 +192,17 @@ description: SHF 티켓(예: "[shoplflow] Tag v1.1")을 받아 컴포넌트를 �
 
    ```md
    ---
-   '@shoplflow/base': minor
+   '@shoplflow/base': patch
    ---
 
    Tag XXS 사이즈 추가 (SHF-123)
    ```
 
-   - **changeset 종류(major / minor / patch)는 항상 사용자에게 묻는다.** 추측해서 정하지 않는다. 물을 때 참고로 추천은 붙인다 (예: 새 prop·변형 → minor, 스타일·버그 수정 → patch, 기존 API 깨짐 → major). ② spec에서 계획을 승인받을 때 같이 물어도 된다.
+   - **changeset 종류(major / minor / patch)는 항상 사용자에게 묻는다.** 추측해서 정하지 않는다. 물을 때 추천을 붙이되 **기본 추천은 `patch`**다. 선택지도 patch를 맨 앞에 둔다.
+     - `patch` (기본 추천): 새 variant 값·선택 prop 추가, 스타일·버그 수정처럼 기존 사용처가 그대로인 작은 변경
+     - `minor`: 컴포넌트가 크게 바뀔 때만 추천 (새 컴포넌트, 하위 컴포넌트·여러 prop을 묶은 큰 기능 추가, 구조 개편 등)
+     - `major`: 기존 API가 깨질 때만 (④ verify "기존 사용법·에러 가능성 검사"의 ✘)
+     - ② spec에서 계획을 승인받을 때 같이 물어도 된다.
    - **컴포넌트 버전(changelog)과 패키지 버전(changeset)은 별개**다. 컴포넌트 버전은 **항상 Jira 티켓 제목의 버전**을 따르고, changeset은 사용자가 정한 종류를 쓴다.
 5. `stage: verify`
 
