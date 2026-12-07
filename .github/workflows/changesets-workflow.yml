@@ -49,6 +49,8 @@ jobs:
       TURBO_TEAM: ${{ vars.TURBO_TEAM }}
       NPM_CONFIG_PROVENANCE: "true"
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # `changeset version`의 @changesets/changelog-github가 PR·작성자 정보를 읽을 때 GITHUB_TOKEN을 쓴다
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
     steps:
       # 트리거된 커밋이 아니라 최신 main을 받는다 (앞 run의 버전업 커밋 포함)
