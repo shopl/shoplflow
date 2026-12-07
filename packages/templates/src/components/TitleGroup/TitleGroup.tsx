@@ -1,10 +1,11 @@
 import { Icon, IconButton, Stack, StackContainer, Text, Tooltip } from '@shoplflow/base';
-import type { ChildrenProps } from '@shoplflow/base';
 import { createContext, useContext } from 'react';
 import { StyledRequired, getTypographyAndColor } from './TitleGroup.styled';
 import type {
   ActionsProps,
   DescriptionProps,
+  TitleGroupHeaderBoxProps,
+  TitleGroupHeaderBoxSizeVariantType,
   TitleGroupHeaderProps,
   TitleGroupProps,
   TitleGroupHelpIconProps,
@@ -46,9 +47,20 @@ const Actions = ({ children }: ActionsProps) => {
   return <Stack.Horizontal align='center'>{children}</Stack.Horizontal>;
 };
 
-const HeaderBox = ({ children }: ChildrenProps) => {
+const HEADER_BOX_MIN_HEIGHT: Record<TitleGroupHeaderBoxSizeVariantType, string> = {
+  S: '32px',
+  M: '40px',
+};
+
+const HeaderBox = ({ children, sizeVar = 'M' }: TitleGroupHeaderBoxProps) => {
   return (
-    <StackContainer.Horizontal align='center' width='100%' minHeight='40px' height='auto' justify='space-between'>
+    <StackContainer.Horizontal
+      align='center'
+      width='100%'
+      minHeight={HEADER_BOX_MIN_HEIGHT[sizeVar]}
+      height='auto'
+      justify='space-between'
+    >
       {children}
     </StackContainer.Horizontal>
   );

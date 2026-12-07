@@ -65,6 +65,21 @@ export type TitleGroupHeaderProps = {
   rightIconButton?: ReactElement<IconButtonProps, typeof IconButton>;
 };
 
+export const TitleGroupHeaderBoxSizeVariants = {
+  S: 'S',
+  M: 'M',
+} as const;
+
+export type TitleGroupHeaderBoxSizeVariantType =
+  (typeof TitleGroupHeaderBoxSizeVariants)[keyof typeof TitleGroupHeaderBoxSizeVariants];
+
+export interface TitleGroupHeaderBoxProps extends ChildrenProps {
+  /**
+   * 헤더 줄의 최소 높이. M: 40px (기본), S: 32px (depth 3 Figma 스펙)
+   */
+  sizeVar?: TitleGroupHeaderBoxSizeVariantType;
+}
+
 export interface TitleGroupProps extends ChildrenProps {
   depth?: 1 | 2 | 3;
 }
