@@ -1,5 +1,11 @@
 # @shoplflow/templates
 
+## 0.3.0
+
+### Minor Changes
+
+- [#889](https://github.com/shopl/shoplflow/pull/889) [`1f1d8725e56e358ed1633f14b42f9473536ab269`](https://github.com/shopl/shoplflow/commit/1f1d8725e56e358ed1633f14b42f9473536ab269) Thanks [@bong9boy](https://github.com/bong9boy)! - TitleGroup.HeaderBox에 `sizeVar` 추가 (`S`: 최소 높이 32px, depth 3용). 기본값 `M`(40px)은 그대로 (SHF-203)
+
 ## 0.2.72
 
 ### Patch Changes
