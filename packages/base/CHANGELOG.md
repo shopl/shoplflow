@@ -1,5 +1,11 @@
 # @shoplflow/base
 
+## 0.49.11
+
+### Patch Changes
+
+- [#888](https://github.com/shopl/shoplflow/pull/888) [`0c973e5163d7a91668636ec6f8f4048ffbfa2f20`](https://github.com/shopl/shoplflow/commit/0c973e5163d7a91668636ec6f8f4048ffbfa2f20) Thanks [@bong9boy](https://github.com/bong9boy)! - Tag에 sizeVar `XXS`(높이 16px, padding 0 4px, caption2_700) 추가 (SHF-202)
+
 ## 0.49.10
 
 ### Patch Changes
