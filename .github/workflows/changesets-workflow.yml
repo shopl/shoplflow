@@ -1,18 +1,20 @@
 name: Changesets Workflow
 
-# 1) push(main, packages·changeset 변경): 버전/배포(release) — npm Trusted Publisher(OIDC) 사용
-# 2) workflow_dispatch(inputs.branch): 디자인 승인 배포 — feature에서 version → PR 머지 → 이후 main push로 1)이 배포
-# Slack 배포 버튼 → Worker가 이 워크플로를 dispatch (파일명: changesets-workflow.yml)
-# Chromatic UI Review 승인 → design-approved-release.yml이 branch + sha로 dispatch
+# 1) push(main, packages·changeset 변경): 배포(release) — npm Trusted Publisher(OIDC) 사용
+#    PR 안에서 이미 버전업됐으면(changeset 소비됨) changesets/action이 바로 npm에 배포한다.
+#    changeset이 남은 채로 머지되면 예전처럼 "Version Packages" PR을 만든다 (버전업 전에 머지한 경우).
+# 2) workflow_dispatch(inputs.branch): PR 승인 버전업 — feature 브랜치에 main을 합치고 version 커밋을 push한다.
+#    머지는 사람이 한다. 머지되면 1)이 배포한다.
+# PR 리뷰 Approve → design-approved-release.yml이 branch + sha로 dispatch
 on:
   workflow_dispatch:
     inputs:
       branch:
-        description: "main에 머지할 브랜치명"
+        description: "버전업할 PR 브랜치명 (feature/<티켓키>)"
         required: true
         type: string
       sha:
-        description: "승인된 커밋 SHA (선택). 있으면 브랜치 최신 커밋과 같을 때만 배포"
+        description: "승인된 커밋 SHA (선택). 있으면 브랜치 최신 커밋과 같을 때만 버전업"
         required: false
         type: string
   push:
@@ -24,7 +26,7 @@ on:
 
 jobs:
   design-approved-merge:
-    name: 디자인 승인 — 버전 범프 → PR 머지
+    name: PR 승인 — 버전업 커밋
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
 
@@ -85,7 +87,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin main
-          git merge origin/main -m "Merge main into ${{ inputs.branch }} (디자인 승인 배포 준비)"
+          git merge origin/main -m "Merge main into ${{ inputs.branch }} (PR 승인 버전업 준비)"
           git push origin ${{ inputs.branch }}
 
       - name: pnpm 설정
@@ -100,56 +102,62 @@ jobs:
       - name: 의존성 설치
         run: pnpm install
 
-      - name: changeset version (버전 범프 + changeset 소비)
+      - name: changeset version (버전업 + changeset 소비)
+        id: version
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if ls .changeset/*.md 1>/dev/null 2>&1; then
-            pnpm run version
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -A
-            if git diff --cached --quiet; then
-              echo "changeset 처리 결과 커밋할 변경이 없습니다. 커밋/푸시를 건너뜁니다."
-            else
-              git commit --no-verify -m "ci(changesets): version packages (디자인 승인 배포)"
-              git push origin ${{ inputs.branch }}
-            fi
-          else
-            echo "소비할 changeset 파일이 없습니다. 버전 범프를 건너뜁니다."
+          if ! find .changeset -name '*.md' ! -name 'README.md' | grep -q .; then
+            echo "::error::소비할 changeset 파일이 없어요. 버전업할 수 없어요."
+            exit 1
           fi
+          pnpm run version
+          git add -A
+          if git diff --cached --quiet; then
+            echo "::error::changeset을 처리했는데 바뀐 파일이 없어요."
+            exit 1
+          fi
+          # 이번 버전업으로 올라간 패키지 목록 (PR 댓글·Slack용, 배포 대상이 아닌 extension 제외)
+          PUBLISHED=""
+          for f in $(git diff --cached --name-only | grep -E '^packages/[^/]+/package\.json$'); do
+            NAME=$(jq -r .name "$f")
+            [ "$NAME" = "@shoplflow/extension" ] && continue
+            PUBLISHED="${PUBLISHED:+$PUBLISHED, }$NAME@$(jq -r .version "$f")"
+          done
+          echo "published=$PUBLISHED" >> "$GITHUB_OUTPUT"
 
+      # 버전업한 코드가 빌드되는지 push 전에 확인한다 (깨진 버전이 PR에 올라가지 않게)
       - name: 빌드
         run: pnpm build
 
-      - name: PR 생성 및 머지
+      - name: 버전업 커밋 push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --no-verify -m "ci(changesets): version packages (PR 승인 버전업)"
+          git push origin ${{ inputs.branch }}
+
+      - name: PR에 머지 안내 남기기
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FEATURE: ${{ inputs.branch }}
+          PUBLISHED: ${{ steps.version.outputs.published }}
         run: |
-          EXISTING_PR=$(gh pr list --head "$FEATURE" --base main --state open --json number -q '.[0].number')
-          if [ -n "$EXISTING_PR" ]; then
-            echo "기존 PR #$EXISTING_PR 을 머지합니다."
-            PR_NUMBER=$EXISTING_PR
-          else
-            echo "PR을 생성합니다."
-            PR_URL=$(gh pr create \
-              --head "$FEATURE" \
-              --base main \
-              --title "chore: $FEATURE 디자인 승인 배포" \
-              --body "디자인 검수 완료 후 자동 생성된 PR입니다.")
-            PR_NUMBER=$(echo "$PR_URL" | grep -o '[0-9]*$')
-          fi
-          # 이 workflow가 마지막으로 push한 커밋일 때만 머지 (그 사이 다른 push가 섞이면 거부)
-          gh pr merge "$PR_NUMBER" --merge --admin --match-head-commit "$(git rev-parse HEAD)"
+          BODY=$(printf '%s\n\n%s\n\n%s' \
+            "✅ **버전업 커밋을 올렸어요. 이제 PR을 머지하면 바로 npm에 배포돼요.**" \
+            "- 배포될 버전: ${PUBLISHED:-확인 필요}" \
+            "버전업 뒤에는 이 브랜치에 push하지 마세요. 다른 배포가 먼저 머지돼 충돌이 나면 PR에 남긴 안내(task-workflow E9)를 따라 주세요.")
+          gh pr comment "$FEATURE" -R "${{ github.repository }}" --body "$BODY" || true
 
-      - name: 머지 완료 Slack 알림
+      - name: 버전업 완료 Slack 알림
         if: success()
+        env:
+          PUBLISHED: ${{ steps.version.outputs.published }}
         run: |
           FEATURE="${{ inputs.branch }}"
           curl -s -X POST "${{ secrets.SLACK_WEBHOOK_URL }}" \
             -H "Content-Type: application/json" \
-            -d "{\"text\": \"✅ *PR 머지 완료* — \`$FEATURE\` → \`main\` 머지가 완료되었습니다. 같은 워크플로의 push 트리거로 npm 배포가 이어집니다.\"}"
+            -d "{\"text\": \"✅ *PR 승인 버전업 완료* — \`$FEATURE\` ($PUBLISHED). PR을 머지하면 npm 배포가 이어집니다.\"}"
 
       - name: 실패 시 Slack 알림
         if: failure()
@@ -159,64 +167,10 @@ jobs:
           FEATURE="${{ inputs.branch }}"
           curl -s -X POST "${{ secrets.SLACK_WEBHOOK_URL }}" \
             -H "Content-Type: application/json" \
-            -d "{\"text\": \"❌ *배포 실패* — \`$FEATURE\` → \`main\` 처리 중 오류가 발생했습니다. GitHub Actions 로그를 확인해주세요.\"}"
+            -d "{\"text\": \"❌ *버전업 실패* — \`$FEATURE\` 처리 중 오류가 발생했습니다. GitHub Actions 로그를 확인해주세요.\"}"
           # PR에도 실패를 남긴다 (PR이 없거나 댓글이 실패해도 무시)
           gh pr comment "$FEATURE" -R "${{ github.repository }}" \
-            --body "❌ 배포 실패 — 실행 로그: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" || true
-
-  release-after-design-approval:
-    name: Release (디자인 승인 직후)
-    if: github.event_name == 'workflow_dispatch'
-    needs: [design-approved-merge]
-    runs-on: ubuntu-latest
-
-    concurrency:
-      group: changesets-release-dispatch-${{ github.repository }}
-      cancel-in-progress: false
-
-    permissions:
-      contents: write
-      pull-requests: write
-      id-token: write
-
-    env:
-      TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
-      TURBO_TEAM: ${{ vars.TURBO_TEAM }}
-      NPM_CONFIG_PROVENANCE: "true"
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          ref: main
-
-      - name: pnpm을 설정하고 있어요.
-        uses: pnpm/action-setup@v4
-
-      - name: 노드를 설정하고 있어요.
-        uses: actions/setup-node@v4
-        with:
-          node-version-file: ".nvmrc"
-          cache: "pnpm"
-
-      - name: Ensure npm >= 11.5.1 for Trusted Publishing
-        run: npm i -g npm@^11.5.1
-
-      - name: Install dependencies
-        run: pnpm install
-
-      - name: 패키지를 빌드하고 있어요.
-        run: pnpm build
-
-      - name: PR을 생성하거나 NPM에 배포하고 있어요.
-        uses: changesets/action@v1
-        with:
-          version: pnpm run version
-          publish: pnpm run release
-          commit: "ci(changesets): version packages"
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+            --body "❌ 버전업 실패 — 아직 머지하지 마세요. 실행 로그: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" || true
 
   release:
     name: Release
@@ -260,12 +214,38 @@ jobs:
       - name: Install dependencies
         run: pnpm install
 
+      # Version Packages PR을 만들지 않는다.
+      # changesets/action은 소비 안 된 changeset이 있으면 PR을 만들고, 없으면 배포한다.
+      # 그래서 changeset이 남아 있으면(PR 승인 버전업 전에 머지된 경우) action을 건너뛰고 알리기만 한다.
+      # 남은 changeset은 다음 PR의 버전업(main을 합친 뒤 version)에 같이 반영된다.
+      - name: 버전업 안 된 changeset이 남았는지 확인하고 있어요.
+        id: pending
+        run: |
+          LEFT=$(find .changeset -name '*.md' ! -name 'README.md' | sort | tr '\n' ' ')
+          if [ -n "$LEFT" ]; then
+            echo "::warning::버전업 없이 머지된 changeset이 있어요: $LEFT — 배포하지 않고 Version Packages PR도 만들지 않아요."
+            echo "left=$LEFT" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 버전업 없이 머지됐다고 알리고 있어요.
+        if: steps.pending.outputs.left != ''
+        env:
+          LEFT: ${{ steps.pending.outputs.left }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          curl -s -X POST "${{ secrets.SLACK_WEBHOOK_URL }}" \
+            -H "Content-Type: application/json" \
+            -d "{\"text\": \"⚠️ *버전업 없이 머지됨* — main에 처리 안 된 changeset이 있어 npm 배포를 건너뛰었어요 ($LEFT). 다음 PR이 승인돼 버전업될 때 같이 배포돼요. 지금 배포가 필요하면 task-workflow E10을 확인해 주세요. $RUN_URL\"}" || true
+
       - name: 패키지를 빌드하고 있어요.
+        if: steps.pending.outputs.left == ''
         run: pnpm build
 
-      - name: PR을 생성하거나 NPM에 배포하고 있어요.
+      - name: NPM에 배포하고 있어요.
+        if: steps.pending.outputs.left == ''
         uses: changesets/action@v1
         with:
+          # changeset이 없을 때만 이 단계에 오므로 version(PR 생성)은 실행되지 않고 publish만 한다
           version: pnpm run version
           publish: pnpm run release
           commit: "ci(changesets): version packages"

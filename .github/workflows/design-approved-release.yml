@@ -1,108 +1,103 @@
-name: Design Approved Release
+name: PR Approved Release
 
-# task-workflow 자동화 ②
-# 디자이너가 Chromatic UI Review에서 Approve → "UI Review" 체크가 success가 되면
-#   1) 그 커밋의 열린 PR(feature/<티켓키> → main)을 찾고
-#   2) 배포 전 확인 (CI 통과, changeset 존재)
-#   3) changesets-workflow.yml을 workflow_dispatch(branch, sha)로 실행 (승인 커밋 확인 → 머지 → npm 배포)
-#   막히면 PR에 이유와 돌아갈 단계를 댓글로 남긴다 (E3·E4·E8, 예외 정의는 task-workflow skill)
-#   사람이 그 커밋을 보고 승인했을 때만 배포한다 (크로매틱이 자동으로 이어 붙인 승인은 E8로 멈춤)
+# task-workflow 자동화 ② — PR 승인 → 버전업 → (사람이 머지) → npm 배포
+#
+# 프론트엔드 팀원이 PR을 리뷰해서 Approve하면
+#   1) 승인된 커밋이 PR 최신 커밋인지 확인하고
+#   2) 배포 전 확인 (changeset 존재, 필수 CI 통과)
+#   3) changesets-workflow.yml을 workflow_dispatch(branch, sha)로 실행
+#      → PR 브랜치에 main을 합치고 `pnpm run version`으로 버전업 커밋을 push한다
+#   4) 사람이 PR을 머지하면 main push로 changesets-workflow.yml의 Release job이 바로 npm에 배포한다
+#      (changeset이 이미 소비돼 있어서 "Version Packages" PR이 따로 생기지 않는다)
+#   막히면 PR에 이유와 다음 할 일을 댓글로 남긴다 (예외 정의는 task-workflow skill)
 #
 # 이 workflow는 토큰·Secrets를 추가로 쓰지 않는다 (GitHub 기본 GITHUB_TOKEN만 사용).
 # 크로매틱 업로드, Jira 상태 변경·완료 처리는 로컬 Claude skill(task-component / task-release)이 한다.
 #
-# 주의: status / check_run 이벤트는 기본 브랜치(main)에 있는 workflow 파일로만 실행된다.
+# 주의: pull_request_review 이벤트는 PR의 merge ref에 있는 workflow 파일로 실행된다.
+#       이 파일이 main에 들어가기 전에 갈라진 브랜치는 main을 한 번 합쳐야 동작한다.
+# 로컬 확인 스크립트(.claude/skills/task-release/scripts/check-approval.sh)도 같은 규칙을 쓴다. 규칙을 바꾸면 같이 바꾼다.
 on:
-  status:
-  check_run:
-    types: [completed]
+  pull_request_review:
+    types: [submitted]
 
 concurrency:
-  group: design-approved-release-${{ github.event.sha || github.event.check_run.head_sha }}
+  group: pr-approved-release-${{ github.event.pull_request.number }}
   cancel-in-progress: false
 
 jobs:
-  dispatch-release:
-    name: 디자인 승인 → 배포 실행
+  dispatch-version:
+    name: PR 승인 → 버전업
+    # 같은 저장소의 feature/<티켓키> → main PR에, 저장소 멤버가 Approve했을 때만
     if: >-
-      (github.event_name == 'status' &&
-        github.event.context == 'UI Review' &&
-        github.event.state == 'success') ||
-      (github.event_name == 'check_run' &&
-        github.event.check_run.name == 'UI Review' &&
-        github.event.check_run.conclusion == 'success')
+      github.event.review.state == 'approved' &&
+      github.event.pull_request.base.ref == 'main' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.event.pull_request.head.ref, 'feature/') &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.review.author_association)
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pull-requests: write # 막혔을 때 PR 댓글
+      pull-requests: write # 결과·막힌 이유 PR 댓글
       checks: read
       statuses: read
       actions: write # changesets-workflow.yml dispatch
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      SHA: ${{ github.event.sha || github.event.check_run.head_sha }}
+      REPO: ${{ github.repository }}
+      NUMBER: ${{ github.event.pull_request.number }}
+      BRANCH: ${{ github.event.pull_request.head.ref }}
+      SHA: ${{ github.event.review.commit_id }}
+      REVIEWER: ${{ github.event.review.user.login }}
 
     steps:
-      - name: 코드를 체크아웃하고 있어요. (gh pr 명령용)
-        uses: actions/checkout@v4
-        with:
-          ref: main
-          sparse-checkout: .github
-
-      - name: 승인된 PR을 찾고 있어요.
+      - name: 승인된 커밋을 확인하고 있어요.
         id: pr
         run: |
-          PR_JSON=$(gh api "repos/${{ github.repository }}/commits/$SHA/pulls" \
-            --jq '[.[] | select(.state == "open" and .base.ref == "main" and .head.repo.full_name == "${{ github.repository }}")][0] // empty')
-          if [ -z "$PR_JSON" ]; then
-            echo "커밋 $SHA 에 열린 main 대상 PR이 없어 건너뜁니다."
-            exit 0
-          fi
-          NUMBER=$(echo "$PR_JSON" | jq -r .number)
-          BRANCH=$(echo "$PR_JSON" | jq -r .head.ref)
-          HEAD=$(echo "$PR_JSON" | jq -r .head.sha)
           KEY=$(echo "$BRANCH" | grep -oE '[A-Z][A-Z0-9]+-[0-9]+' | head -1 || true)
-          if [[ "$BRANCH" != feature/* || -z "$KEY" ]]; then
+          if [ -z "$KEY" ]; then
             echo "feature/<티켓키> 브랜치가 아니라 건너뜁니다: $BRANCH"
             exit 0
           fi
-          echo "PR #$NUMBER ($BRANCH, $KEY)"
-          {
-            echo "number=$NUMBER"
-            echo "branch=$BRANCH"
-            echo "key=$KEY"
-            echo "url=$(echo "$PR_JSON" | jq -r .html_url)"
-          } >> "$GITHUB_OUTPUT"
-          # E4: 승인 후 커밋이 추가됐으면 배포하지 않고 PR에 알린다
+          echo "PR #$NUMBER ($BRANCH, $KEY) — $REVIEWER 승인 @ ${SHA::7}"
+
+          FILES=$(gh pr diff "$NUMBER" -R "$REPO" --name-only)
+          CHANGESETS=$(echo "$FILES" | grep -E '^\.changeset/.+\.md$' | grep -v '^\.changeset/README\.md$' || true)
+          BUMPED=$(gh pr view "$NUMBER" -R "$REPO" --json commits \
+            --jq '[.commits[] | select(.messageHeadline | test("version packages"))] | length')
+
+          # 이미 버전업됐으면(재승인 등) 다시 하지 않고 머지만 안내한다
+          if [ -z "$CHANGESETS" ] && [ "$BUMPED" != "0" ]; then
+            echo "already=true" >> "$GITHUB_OUTPUT"
+            echo "이미 버전업 커밋이 있어 건너뜁니다."
+            exit 0
+          fi
+          echo "run=true" >> "$GITHUB_OUTPUT"
+
+          # 승인 후 커밋이 추가됐으면 버전업하지 않는다
+          HEAD=$(gh pr view "$NUMBER" -R "$REPO" --json headRefOid -q .headRefOid)
           if [ "$HEAD" != "$SHA" ]; then
             echo "::error::승인된 커밋이 PR 최신 커밋이 아니에요. (승인 $SHA / 최신 $HEAD)"
             echo "kind=stale" >> "$GITHUB_OUTPUT"
             echo "reason=승인 후 커밋이 추가됐어요. (승인 ${SHA::7} / 최신 ${HEAD::7})" >> "$GITHUB_OUTPUT"
             exit 1
           fi
-          # E8: 크로매틱은 새 커밋의 화면이 이미 승인한 것과 같으면 승인을 자동으로 이어 붙인다
-          #     (승인 후 rebase·화면에 안 보이는 코드 수정도 "Approved"가 된다).
-          #     사람이 이 커밋을 보고 승인했으면 승인 전에 "Go review …" 대기 상태가 찍힌다. 없으면 배포하지 않는다.
-          REVIEWED=$(gh api "repos/${{ github.repository }}/commits/$SHA/statuses?per_page=100" \
-            --jq '[.[] | select(.context == "UI Review" and .state == "pending" and ((.description // "") | startswith("Go review")))] | length')
-          if [ "$REVIEWED" = "0" ]; then
-            echo "::error::이 커밋은 사람이 승인하지 않았어요. 크로매틱이 이전 승인을 자동으로 이어 붙였어요."
-            echo "kind=carried" >> "$GITHUB_OUTPUT"
-            echo "reason=이 커밋(${SHA::7})은 화면이 이전에 승인한 것과 같아서 크로매틱이 승인을 자동으로 이어 붙였어요. 승인 뒤 바뀐 코드(rebase·화면에 안 보이는 수정)를 아무도 확인하지 않았어요." >> "$GITHUB_OUTPUT"
-            exit 1
-          fi
+
+      - name: 이미 버전업된 PR이라고 알리고 있어요.
+        if: steps.pr.outputs.already == 'true'
+        run: |
+          gh pr comment "$NUMBER" -R "$REPO" \
+            --body "ℹ️ 이미 버전업 커밋이 있어요. PR을 머지하면 바로 npm에 배포돼요." || true
 
       - name: 배포 전 확인을 하고 있어요.
         id: check
-        if: steps.pr.outputs.number != ''
-        env:
-          NUMBER: ${{ steps.pr.outputs.number }}
+        if: steps.pr.outputs.run == 'true'
         run: |
           FAIL=""
           KIND=""
 
           # 1) changeset 존재 (없으면 버전이 안 올라가서 배포가 안 된다)
-          FILES=$(gh pr diff "$NUMBER" --name-only)
+          FILES=$(gh pr diff "$NUMBER" -R "$REPO" --name-only)
           if ! echo "$FILES" | grep -E '^\.changeset/.+\.md$' | grep -vq '^\.changeset/README\.md$'; then
             FAIL="changeset(.changeset/*.md)이 PR에 없어요."
             KIND=changeset
@@ -115,8 +110,8 @@ jobs:
           if [ -z "$FAIL" ]; then
             for i in $(seq 1 60); do
               # gh pr checks는 실패·진행 중이면 0이 아닌 코드로 끝나므로 || true
-              CHECKS=$(gh pr checks "$NUMBER" --json name,bucket \
-                --jq '[.[] | select(.name != "UI Review" and .name != "디자인 승인 → 배포 실행")]' 2>/dev/null || true)
+              CHECKS=$(gh pr checks "$NUMBER" -R "$REPO" --json name,bucket \
+                --jq '[.[] | select(.name != "UI Review" and .name != "PR 승인 → 버전업")]' 2>/dev/null || true)
               [ -z "$CHECKS" ] && CHECKS='[]'
               PENDING=$(echo "$CHECKS" | jq --argjson b "$BLOCKING_CHECKS" '[.[] | select(.bucket == "pending" and (.name as $n | $b | index($n)))] | length')
               [ "$PENDING" = "0" ] && break
@@ -152,37 +147,32 @@ jobs:
           fi
           echo "확인 통과"
 
-      - name: 배포를 실행하고 있어요.
-        if: steps.pr.outputs.number != ''
-        env:
-          BRANCH: ${{ steps.pr.outputs.branch }}
+      - name: 버전업을 실행하고 있어요.
+        if: steps.pr.outputs.run == 'true'
         run: |
-          # sha를 같이 넘겨서, 배포 workflow가 체크아웃한 브랜치가 승인된 커밋인지 한 번 더 확인하게 한다
-          gh workflow run changesets-workflow.yml --ref main -f branch="$BRANCH" -f sha="$SHA"
+          # sha를 같이 넘겨서, 버전업 workflow가 체크아웃한 브랜치가 승인된 커밋인지 한 번 더 확인하게 한다
+          gh workflow run changesets-workflow.yml -R "$REPO" --ref main -f branch="$BRANCH" -f sha="$SHA"
           echo "changesets-workflow.yml 실행 요청: $BRANCH @ $SHA"
 
-      # 막힌 이유와 돌아갈 단계를 PR에 남긴다. 디자이너·개발자가 Actions 로그를 안 봐도 알 수 있게.
+      # 막힌 이유와 다음 할 일을 PR에 남긴다. Actions 로그를 안 봐도 알 수 있게.
       - name: 막힌 이유를 PR에 남기고 있어요.
-        if: failure() && steps.pr.outputs.number != ''
+        if: failure() && steps.pr.outputs.run == 'true'
         env:
-          NUMBER: ${{ steps.pr.outputs.number }}
-          BRANCH: ${{ steps.pr.outputs.branch }}
           KIND: ${{ steps.pr.outputs.kind || steps.check.outputs.kind }}
           REASON: ${{ steps.pr.outputs.reason || steps.check.outputs.reason }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           case "$KIND" in
-            stale)      NEXT="크로매틱에 다시 올리고(\`pnpm chromatic:base\`) 다시 승인받아 주세요. 승인되면 자동으로 배포돼요." ;;
-            carried)    NEXT="승인 뒤 바뀐 내용을 확인해 주세요. 화면 변화가 없는 수정이 맞으면 직접 배포해 주세요: \`gh workflow run changesets-workflow.yml --ref main -f branch=$BRANCH -f sha=$SHA\` (화면을 바꿔야 하는 수정이었다면 크로매틱 재업로드 후 다시 승인받아 주세요)" ;;
-            changeset)  NEXT="changeset을 추가해서 push → 크로매틱 재업로드 → 다시 승인받아 주세요." ;;
-            ci_fail)    NEXT="실패한 체크를 고쳐서 push → 크로매틱 재업로드 → 다시 승인받아 주세요." ;;
-            ci_timeout) NEXT="코드는 그대로 두면 돼요. CI가 끝난 뒤 직접 배포해 주세요: \`gh workflow run changesets-workflow.yml --ref main -f branch=$BRANCH -f sha=$SHA\` (승인은 다시 받을 필요 없어요)" ;;
-            ci_missing) NEXT="CI가 이 커밋에서 돌지 않았어요. Actions에서 CI를 다시 실행하고 통과하면 직접 배포해 주세요: \`gh workflow run changesets-workflow.yml --ref main -f branch=$BRANCH -f sha=$SHA\`" ;;
+            stale)      NEXT="최신 커밋을 다시 리뷰하고 Approve해 주세요. 승인되면 자동으로 버전업돼요." ;;
+            changeset)  NEXT="changeset을 추가해서 push한 뒤 다시 Approve해 주세요." ;;
+            ci_fail)    NEXT="실패한 체크를 고쳐서 push한 뒤 다시 Approve해 주세요." ;;
+            ci_timeout) NEXT="코드는 그대로 두면 돼요. CI가 끝난 뒤 다시 Approve하거나 직접 실행해 주세요: \`gh workflow run changesets-workflow.yml --ref main -f branch=$BRANCH -f sha=$SHA\`" ;;
+            ci_missing) NEXT="CI가 이 커밋에서 돌지 않았어요. Actions에서 CI를 다시 실행하고 통과하면 다시 Approve해 주세요." ;;
             *)          NEXT="실행 로그를 확인해 주세요." ;;
           esac
           BODY=$(printf '%s\n\n%s\n\n%s\n\n%s' \
-            "⛔ **디자인 승인은 됐지만 배포를 시작하지 않았어요.**" \
+            "⛔ **PR은 승인됐지만 버전업을 시작하지 않았어요.** 아직 머지하지 마세요." \
             "- 이유: ${REASON:-workflow 오류}" \
             "- 다음 할 일: $NEXT" \
             "실행 로그: $RUN_URL")
-          gh pr comment "$NUMBER" -R "${{ github.repository }}" --body "$BODY" || true
+          gh pr comment "$NUMBER" -R "$REPO" --body "$BODY" || true

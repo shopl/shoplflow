@@ -1,6 +1,6 @@
 ---
 name: task-component
-description: SHF 티켓(예: "[shoplflow] Tag v1.1")을 받아 컴포넌트를 추가·수정하고 PR까지 올린다. 티켓 제목에서 컴포넌트와 버전을 읽고, 코드·스토리·컴포넌트 changelog 버전·MCP 메타데이터·changeset을 함께 갱신한 뒤 Jira를 진행 중 → 검토 중으로 옮긴다. Use when shoplflow 컴포넌트 추가/수정 티켓 작업, "SHF-123 작업해줘", 또는 task-workflow가 intake~pr 단계로 넘겼을 때.
+description: SHF 티켓(예: "[shoplflow] Tag v1.1")을 받아 컴포넌트를 추가·수정하고 PR까지 올린다. 티켓 제목에서 컴포넌트와 버전을 읽고, 코드·스토리·컴포넌트 changelog 버전·MCP 메타데이터·changeset을 함께 갱신하고, 프론트엔드 리뷰어를 골라 PR을 올린 뒤 Jira를 진행 중 → 검토 중으로 옮긴다. Use when shoplflow 컴포넌트 추가/수정 티켓 작업, "SHF-123 작업해줘", 또는 task-workflow가 intake~pr 단계로 넘겼을 때.
 ---
 
 # Task Component (intake → PR)
@@ -125,7 +125,7 @@ description: SHF 티켓(예: "[shoplflow] Tag v1.1")을 받아 컴포넌트를 �
    - `*.types.ts` 변형 상수, `*.styled.ts(x)` 스타일, 필요 시 `*.tsx`
    - `*.stories.tsx`: 새 변형을 보여 주는 스토리·argTypes 추가 ([STORIES_CONVENTION.md](../../../packages/base/.storybook/STORIES_CONVENTION.md))
    - **동작 테스트 (`play`) — 동작이 생기거나 바뀔 때만 쓴다.**
-     크로매틱은 정지 화면이라 동작(클릭·열림/닫힘·키보드·값 계산)을 못 보고, API 검사는 타입만 본다. 동작은 다른 검사가 하나도 없어서 디자이너 승인 → 자동 배포로 그대로 나간다. 그래서 이 부분만 테스트로 지킨다.
+     크로매틱은 정지 화면이라 동작(클릭·열림/닫힘·키보드·값 계산)을 못 보고, API 검사는 타입만 본다. 동작은 다른 검사가 하나도 없어서 리뷰어가 놓치면 PR 승인 → 버전업 → 머지로 그대로 배포된다. 그래서 이 부분만 테스트로 지킨다.
 
      | 이번 변경 | 테스트 코드 |
      |-----------|-------------|
@@ -284,7 +284,7 @@ kill %1                                                    # 서버 종료
 
 통과하면 `stage: pr`
 
-## ⑤ pr — PR 생성 + 디자인 QA 요청
+## ⑤ pr — PR 생성 + 리뷰어 지정
 
 1. 커밋 — 메시지 형식은 기존 이력을 따른다.
 
@@ -292,96 +292,72 @@ kill %1                                                    # 서버 종료
    feat(base): Tag XXS 사이즈 추가 (SHF-123)
    ```
 
-2. 사용자 확인 후 push + PR 생성
+2. **리뷰어 고르기** — 프론트엔드 팀에서 사용자가 고른다 (여러 명 가능). 목록은 `task-workflow`의 "프론트엔드 리뷰어" 표를 쓴다.
+
+   ```
+   PR 리뷰어를 골라 주세요 (여러 명 가능)
+   - ayaan (ayaan0209)
+   - kevin (shopl-kevin)
+   - velo (velo-kim)
+   - eunseo (Eunseo-jo)
+   ```
+
+   - 지금 사용자 본인(`gh api user -q .login`)은 목록에서 뺀다 (자기 PR은 Approve할 수 없다).
+   - 질문 도구가 있으면 여러 개 고르기로 묻는다. 고른 아이디를 meta `reviewers`에 기록한다.
+
+3. 사용자 확인 후 push + PR 생성 (리뷰어 지정까지 한 번에)
 
    ```bash
    git push -u origin feature/<KEY>
-   gh pr create --base main --title "<커밋 제목>" --body-file <본문 파일>
+   gh pr create --base main --title "<커밋 제목>" --body-file <본문 파일> --reviewer <아이디1>,<아이디2>
    ```
 
-   PR 본문에 넣을 것: 티켓 링크, Figma 링크, 변경 요약, 컴포넌트 버전(`1.0 → 1.1`), changeset 종류, 검사 결과, **사용법 변경** (`check-api-changes.sh` 결과 요약. 깨짐이 있으면 바꾸는 방법까지), **테스트** (추가한 `play`가 무엇을 검사하는지 한 줄, 또는 "없음 — 모양만 추가". 스토리 테스트 통과 개수).
-3. **크로매틱 업로드** — PR을 만든 **뒤에** 실행한다 (열린 PR이 있어야 Chromatic UI Review가 생긴다).
+   PR 본문에 넣을 것: 티켓 링크, Figma 링크, 변경 요약, 컴포넌트 버전(`1.0 → 1.1`), changeset 종류, 검사 결과, **사용법 변경** (`check-api-changes.sh` 결과 요약. 깨짐이 있으면 바꾸는 방법까지), **테스트** (추가한 `play`가 무엇을 검사하는지 한 줄, 또는 "없음 — 모양만 추가". 스토리 테스트 통과 개수), 스토리북 미리보기 링크(4번에서 올렸으면). 맨 아래에 리뷰어 안내를 넣는다:
 
-   **먼저 비교 기준(baseline)을 확인한다.** 크로매틱은 "내 브랜치가 갈라져 나온 main 커밋"의 빌드와 비교해서 바뀐 스토리만 보여 준다. 그 커밋에 기준 빌드가 없으면 모든 스토리가 변경으로 나오고 Approve가 안 된다. main이 바뀔 때마다 올리지 않고, 여기서 필요할 때만 올린다.
+   ```
+   ### 리뷰어 안내
+   1. 확인 후 **Approve만** 눌러 주세요. 승인되면 봇이 이 PR에 버전업 커밋을 올려요.
+   2. "✅ 버전업 커밋을 올렸어요" 댓글이 달리면 **그때 머지**해 주세요. 머지하면 바로 npm에 배포돼요.
+   (버전업 전에 머지하면 배포되지 않아요.)
+   ```
+
+4. **크로매틱 업로드 (미리보기용, 선택)** — 리뷰어·디자이너가 화면을 볼 링크가 필요할 때만 한다. **배포 조건이 아니다** (`UI Review` 승인은 배포에 쓰지 않는다).
 
    ```bash
-   bash .claude/skills/task-component/scripts/ensure-chromatic-baseline.sh   # 있으면 바로 끝, 없으면 기준 빌드 업로드(3~5분)
+   bash .claude/skills/task-component/scripts/ensure-chromatic-baseline.sh   # 기준 빌드 없으면 올림(3~5분)
    pnpm chromatic:base
    ```
 
-   - 기준 확인은 GitHub commit status `Storybook Publish`로 한다 (크로매틱이 빌드한 커밋에 남긴다).
-   - 확인만 하려면 `--check` (없으면 exit 3).
-   - 스크립트는 임시 worktree에서 기준 빌드를 올리고 끝나면 지운다. 기준 빌드에만 `--auto-accept-changes`를 쓴다.
-
    - **변경이 있으면 업로드가 성공해도 exit 1로 끝난다** (`Found N visual changes`). `Build N completed`와 `View your Storybook at`이 나오면 성공이다.
-   - **터미널의 `Found N visual changes` 숫자는 무시한다.** 이 프로젝트는 크로매틱 UI Tests가 꺼져 있어서(`Tests: Disabled`) 매 빌드 전체 스토리 수(예: 157)가 찍힌다. 디자이너가 보는 건 **UI Review의 `Changeset` 숫자**다 (main과 비교해 바뀐 스토리만). 2026-11 SHF-161: 터미널 157 / Changeset 1. 확인 위치: 리뷰 URL에 `&view=changes`를 붙이거나 리뷰 화면 `Changeset` 탭. QA 요청 전에 Changeset 목록이 이번에 바꾼 컴포넌트뿐인지 본다.
-   - 출력의 `View your Storybook at https://...` 주소를 meta `chromatic.storybook_url`에 기록한다.
-   - 리뷰 주소는 `https://www.chromatic.com/review?appId=69afad58aa7c90fbf3c141ee&number=<PR번호>&type=linked` → meta `chromatic.review_url`.
-   - PR에 `UI Review` commit status가 붙는지 확인한다 (`gh api repos/shopl/shoplflow/commits/<sha>/status`). 안 붙으면 크로매틱–GitHub 연결 문제이므로 사용자에게 알린다 (자동 배포가 동작하지 않는다).
-   - 그래도 리뷰 화면이 **"Complete setup to review"**에서 멈추고 변경이 전체 스토리 수만큼 나오면, 이 브랜치의 이전 빌드(기준 없이 올린 것)가 기준으로 잡힌 것이다. `ensure-chromatic-baseline.sh` 후 `pnpm chromatic:base --force-rebuild`로 다시 올린다.
-   - `--auto-accept-changes`는 **기준 빌드에만** 쓴다. PR 브랜치에 쓰면 디자이너 확인 없이 변경이 승인된다.
-   - main을 브랜치에 머지(rebase)해서 갈라진 시점이 바뀌었으면 기준 확인부터 다시 한다.
-   - **크로매틱 스냅샷은 Hada 화면만 찍힌다** (스토리북 기본 브랜드가 Hada). Shopl 쪽 변경은 크로매틱 비교에 안 잡히므로 ④에서 직접 확인한 결과를 QA 댓글에 적는다.
-   - 기준 빌드와 렌더링 차이(폰트 로딩 등)로 바뀌지 않은 컴포넌트가 변경으로 잡힐 수 있다. QA 요청 댓글에 "이번에 바뀐 컴포넌트: <이름>"을 적어 디자이너가 구분할 수 있게 한다.
-4. **Jira (MCP)** — 사용자 확인 후
+   - 출력의 `View your Storybook at https://...` 주소를 meta `chromatic.storybook_url`에 기록하고 PR 본문(또는 댓글)에 넣는다.
+   - 터미널의 `Found N visual changes` 숫자는 무시한다 (UI Tests가 꺼져 있어 전체 스토리 수가 찍힌다). 바뀐 스토리는 리뷰 화면 `Changeset` 탭에서 본다.
+   - `--auto-accept-changes`는 기준 빌드에만 쓴다.
+   - 크로매틱 스냅샷은 Hada 화면만 찍힌다. Shopl 쪽은 ④에서 직접 확인한 결과를 PR 본문에 적는다.
+
+5. **Jira (MCP)** — 사용자 확인 후
    - 상위 티켓 + `[DEV]` → **검토 중**
-   - `[QA]` → **진행 중**
-   - `[QA]`에 댓글 (없으면 상위 티켓):
+   - 상위 티켓에 댓글: `PR 리뷰 요청: <PR 링크> (리뷰어: <이름들>)`. 디자이너에게 화면 확인을 따로 부탁하려면 `[QA]` 담당자를 멘션한다 (누구를 멘션할지 사용자에게 확인, 본인이면 생략).
+   - 멘션은 `addOrEditJiraIssueComment`에 `contentFormat: "html"`로 보내고 `<span data-type="mention" data-user-id="<accountId>">@<이름></span>` 형식만 쓴다. accountId는 조회한 값만 쓴다.
 
-     ```
-     @디자이너  디자인 QA 요청
-     이번에 바뀐 컴포넌트: <컴포넌트> (<현재> → <목표>)
-     스토리북: <storybook_url>
-     Chromatic 리뷰: <review_url>
-     PR: <PR 링크>
-     크로매틱 변경 이미지는 Hada 기준이에요. Shopl은 스토리북 링크에서 오른쪽 아래 버튼으로 바꿔서 확인해 주세요.
-     확인 후 Chromatic 리뷰 화면 오른쪽 위 `Review now` → `Approve review yourself`를 눌러 주세요. 승인되면 자동으로 배포돼요.
-     승인 후에는 배포가 끝날 때까지 이 브랜치에 push하지 않아요.
-     ```
+6. **리뷰 요청 전에** `gh pr checks <번호>`로 필수 CI(`build-test`, `check`)가 통과했는지 확인한다. 실패하면 고쳐서 다시 push한다. CI가 실패한 채로 승인되면 버전업이 막힌다 (E3).
+7. meta: `pr_url`, `reviewers`, `stage: approve`
+8. 사용자에게 안내하고 종료한다.
 
-   **승인 전에 확인:** 크로매틱 업로드 직후 PR의 `UI Review`가 "Go review the new and updated UI"(승인 대기)인지 본다. 이 PR을 예전에 누가 승인했으면, 화면이 같을 때 업로드하자마자 "Approved"가 될 수 있다. 그 승인은 자동 배포되지 않는다 (E8). 그때는 QA 요청 대신 사용자에게 알리고 `task-release`의 직접 배포 경로로 간다.
-   - **승인 전에 main을 따라잡는다.** main보다 많이 뒤처졌으면 QA 요청 전에 rebase → 크로매틱 업로드. 승인 뒤 rebase는 E8로 멈춘다.
+   > PR을 올리고 <리뷰어>에게 리뷰를 요청했어요. 리뷰어가 Approve하면 봇이 버전업 커밋을 올리고, 그 뒤 PR을 머지하면 바로 npm에 배포돼요. 머지가 끝나면 `/task-release <KEY>`로 결과 확인과 Jira 완료 처리를 하면 돼요.
 
-   **디자이너 멘션** — 댓글만 달면 디자이너가 Jira를 열어 봐야 알 수 있다. 멘션해서 알림이 가게 한다.
-   - 누구: `[QA]` 티켓 담당자 → 없으면 `[Design]` 티켓 담당자 → 없으면 상위 티켓 보고자. 이미 조회한 티켓의 `assignee.accountId`를 쓴다.
-   - 대상이 지금 사용자 본인이면 멘션하지 않는다.
-   - 누구를 멘션할지 사용자에게 보여 주고 확인받는다 (다른 사람에게 알림이 간다).
-   - 멘션은 마크다운으로 안 들어간다. `addOrEditJiraIssueComment`에 `contentFormat: "html"`로 보내고, 멘션은 아래 형식만 쓴다. accountId는 조회한 값만 쓰고 지어내지 않는다 (모르면 멘션 없이 이름만 적는다).
-
-     ```html
-     <p><span data-type="mention" data-user-id="<accountId>">@<이름></span> 디자인 QA 요청</p>
-     <ul>
-       <li>이번에 바뀐 컴포넌트: Callout (1.0 → 2.2)</li>
-       <li>스토리북: <a href="<storybook_url>"><storybook_url></a></li>
-       <li>Chromatic 리뷰: <a href="<review_url>"><review_url></a></li>
-       <li>PR: <a href="<PR 링크>"><PR 링크></a></li>
-     </ul>
-     <p>크로매틱 변경 이미지는 Hada 기준이에요. Shopl은 스토리북 오른쪽 아래 버튼으로 바꿔서 확인해 주세요.</p>
-     <p>확인 후 Chromatic 리뷰 화면 오른쪽 위 <code>Review now</code> → <code>Approve review yourself</code>를 눌러 주세요. 승인되면 자동으로 배포돼요.</p>
-     ```
-
-   이미 QA 댓글이 있으면(재요청) 새로 달지 않고 그 댓글을 수정한다 (`addOrEditJiraIssueComment`에 기존 comment id). 수정은 알림이 안 갈 수 있으니, 재요청이면 짧은 멘션 댓글("@디자이너 수정해서 다시 올렸어요")을 하나 더 단다.
-
-5. **QA 요청 전에** `gh pr checks <번호>`로 필수 CI(`build-test`, `check`)가 통과했는지 확인한다. 실패하면 원인을 고쳐 다시 push하고, 크로매틱도 다시 올린 뒤 QA를 요청한다 (UI Review는 PR 최신 커밋 기준). 승인 뒤에 CI가 막히는 E3을 줄인다.
-6. meta: `pr_url`, `stage: approve`
-7. 사용자에게 안내하고 종료한다.
-
-   > PR과 디자인 QA 요청을 올렸어요. 디자이너가 Chromatic에서 Approve하면 자동으로 배포돼요. 배포가 끝나면 `/task-release <KEY>`로 결과 확인과 Jira 완료 처리를 하면 돼요.
-
-## 다시 돌아오는 경우 (예외 E1·E2·E3·E4·E7)
+## 다시 돌아오는 경우 (예외 E1·E3·E4·E7)
 
 예외 정의와 판단 기준은 `task-workflow`의 "예외 상황" 표를 따른다. 이 skill이 맡는 것:
 
 | 예외 | 시작 단계 | 순서 |
 |------|----------|------|
-| E1 디자이너 수정 요청 | ③ build | 수정 → ④ verify → push → 크로매틱 재업로드 → QA 댓글 갱신 (재승인 요청) |
-| E2 UI Review 없음 | ⑤-3 크로매틱 | `ensure-chromatic-baseline.sh` → `pnpm chromatic:base` → PR에 `UI Review` 상태 확인. 그래도 없으면 사용자에게 알리고 `task-release` 직접 배포 경로 안내 |
-| E3 changeset 없음 / 필수 CI 실패 | ③ build | 고침 → ④ verify → push → 크로매틱 재업로드 → QA 댓글 갱신 (재승인 요청) |
-| E4 승인 후 커밋 추가 | ⑤-3 크로매틱 | 크로매틱 재업로드 → PR의 `UI Review` 확인. "Go review"(승인 대기)면 QA 댓글 갱신 (재승인 요청). 바로 "Approved"가 되면 화면이 같아 승인이 이어 붙은 것 → 자동 배포는 E8로 멈추니 `task-release` 직접 배포 경로로 넘김 |
+| E1 리뷰어 수정 요청 | ③ build | 수정 → ④ verify → push → PR에 "무엇을 고쳤는지" 댓글 → 리뷰어 재요청 (`gh pr edit <번호> --add-reviewer <아이디>`) |
+| E3 changeset 없음 / 필수 CI 실패 | ③ build | 고침 → ④ verify → push → 재승인 요청 |
+| E4 승인 후 커밋 추가 | ⑤-6 | CI 확인 → 리뷰어에게 최신 커밋 재승인 요청 |
 | E7 배포 후 수정 | ① intake | 티켓 키로 새 브랜치 `feature/<KEY>-fix` (origin/main 기준) → 새 PR. **컴포넌트 버전은 그 티켓 제목의 버전**을 따른다: 새 티켓(예: `Callout v2.3`)이면 새 항목, 같은 티켓이면 같은 버전 항목에 `changes` 추가. **changeset 종류는 사용자에게 묻는다.** Jira가 이미 완료면 다시 열지 사용자에게 확인 |
 
-- PR 댓글에 ⛔ "배포를 시작하지 않았어요"가 달려 있으면 거기 적힌 이유로 위 표에서 고른다.
-- 재승인 요청 시 QA 댓글에 "무엇이 바뀌었는지"를 한 줄 적는다 (디자이너가 처음부터 다시 보지 않게).
+- PR 댓글에 ⛔ "버전업을 시작하지 않았어요"가 달려 있으면 거기 적힌 이유로 위 표에서 고른다.
+- 버전업 커밋(`ci(changesets): version packages (PR 승인 버전업)`)이 붙은 뒤에는 이 브랜치에 push하지 않는다. 고쳐야 하면 E9 절차(`task-release`)로 버전업을 되돌린 뒤 고친다.
 
 ## 주의
 
