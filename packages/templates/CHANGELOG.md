@@ -1,5 +1,12 @@
 # @shoplflow/templates
 
+## 0.2.72
+
+### Patch Changes
+
+- Updated dependencies [[`0c973e5163d7a91668636ec6f8f4048ffbfa2f20`](https://github.com/shopl/shoplflow/commit/0c973e5163d7a91668636ec6f8f4048ffbfa2f20)]:
+  - @shoplflow/base@0.49.11
+
 ## 0.2.71
 
 ### Patch Changes
