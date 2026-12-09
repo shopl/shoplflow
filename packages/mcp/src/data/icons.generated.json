@@ -7,9 +7,9 @@
     "shopl",
     "hada"
   ],
-  "count": 489,
+  "count": 490,
   "countByDomain": {
-    "shopl": 385,
+    "shopl": 386,
     "hada": 104
   },
   "icons": [
@@ -2465,6 +2465,16 @@
       "importFrom": "@shoplflow/shopl-assets",
       "keywords": [
         "mention"
+      ]
+    },
+    {
+      "name": "IcMenuCustompage",
+      "alias": "MenuCustompageIcon",
+      "domain": "shopl",
+      "importFrom": "@shoplflow/shopl-assets",
+      "keywords": [
+        "menu",
+        "custompage"
       ]
     },
     {

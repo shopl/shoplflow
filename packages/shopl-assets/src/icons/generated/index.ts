@@ -248,6 +248,7 @@ import IcMemberSmall from './IcMemberSmall';
 import IcMemoLine from './IcMemoLine';
 import IcMemo from './IcMemo';
 import IcMention from './IcMention';
+import IcMenuCustompage from './IcMenuCustompage';
 import IcMinimize from './IcMinimize';
 import IcMinusMedium from './IcMinusMedium';
 import IcMinus from './IcMinus';
@@ -635,6 +636,7 @@ const icons = {
   'memo-line': IcMemoLine,
   memo: IcMemo,
   mention: IcMention,
+  'menu-custompage': IcMenuCustompage,
   minimize: IcMinimize,
   'minus-medium': IcMinusMedium,
   minus: IcMinus,
@@ -1025,6 +1027,7 @@ export {
   IcMemoLine as MemoLineIcon,
   IcMemo as MemoIcon,
   IcMention as MentionIcon,
+  IcMenuCustompage as MenuCustompageIcon,
   IcMinimize as MinimizeIcon,
   IcMinusMedium as MinusMediumIcon,
   IcMinus as MinusIcon,
