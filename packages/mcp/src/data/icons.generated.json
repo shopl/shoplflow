@@ -7,9 +7,9 @@
     "shopl",
     "hada"
   ],
-  "count": 490,
+  "count": 497,
   "countByDomain": {
-    "shopl": 386,
+    "shopl": 393,
     "hada": 104
   },
   "icons": [
@@ -1235,6 +1235,16 @@
       ]
     },
     {
+      "name": "IcExpiryLine",
+      "alias": "ExpiryLineIcon",
+      "domain": "shopl",
+      "importFrom": "@shoplflow/shopl-assets",
+      "keywords": [
+        "expiry",
+        "line"
+      ]
+    },
+    {
       "name": "IcFeedView",
       "alias": "FeedViewIcon",
       "domain": "shopl",
@@ -2392,6 +2402,17 @@
       ]
     },
     {
+      "name": "IcManufactureDateLine",
+      "alias": "ManufactureDateLineIcon",
+      "domain": "shopl",
+      "importFrom": "@shoplflow/shopl-assets",
+      "keywords": [
+        "manufacture",
+        "date",
+        "line"
+      ]
+    },
+    {
       "name": "IcMapPin",
       "alias": "MapPinIcon",
       "domain": "shopl",
@@ -2882,6 +2903,16 @@
       ]
     },
     {
+      "name": "IcPriceLine",
+      "alias": "PriceLineIcon",
+      "domain": "shopl",
+      "importFrom": "@shoplflow/shopl-assets",
+      "keywords": [
+        "price",
+        "line"
+      ]
+    },
+    {
       "name": "IcPriceMedium",
       "alias": "PriceMediumIcon",
       "domain": "shopl",
@@ -2908,6 +2939,17 @@
       "keywords": [
         "processing",
         "xsmall"
+      ]
+    },
+    {
+      "name": "IcPurchaseDateLine",
+      "alias": "PurchaseDateLineIcon",
+      "domain": "shopl",
+      "importFrom": "@shoplflow/shopl-assets",
+      "keywords": [
+        "purchase",
+        "date",
+        "line"
       ]
     },
     {
@@ -2986,6 +3028,27 @@
       "importFrom": "@shoplflow/shopl-assets",
       "keywords": [
         "refresh"
+      ]
+    },
+    {
+      "name": "IcRegisterDateLine",
+      "alias": "RegisterDateLineIcon",
+      "domain": "shopl",
+      "importFrom": "@shoplflow/shopl-assets",
+      "keywords": [
+        "register",
+        "date",
+        "line"
+      ]
+    },
+    {
+      "name": "IcRepeatXsmall",
+      "alias": "RepeatXsmallIcon",
+      "domain": "shopl",
+      "importFrom": "@shoplflow/shopl-assets",
+      "keywords": [
+        "repeat",
+        "xsmall"
       ]
     },
     {
@@ -3452,6 +3515,16 @@
       "importFrom": "@shoplflow/shopl-assets",
       "keywords": [
         "tack"
+      ]
+    },
+    {
+      "name": "IcTagLine",
+      "alias": "TagLineIcon",
+      "domain": "shopl",
+      "importFrom": "@shoplflow/shopl-assets",
+      "keywords": [
+        "tag",
+        "line"
       ]
     },
     {

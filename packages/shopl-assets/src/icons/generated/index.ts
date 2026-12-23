@@ -122,6 +122,7 @@ import IcExclamationXlarge from './IcExclamationXlarge';
 import IcExitFullScreenMedium from './IcExitFullScreenMedium';
 import IcExpected from './IcExpected';
 import IcExpenseMedium from './IcExpenseMedium';
+import IcExpiryLine from './IcExpiryLine';
 import IcFeedView from './IcFeedView';
 import IcFilter from './IcFilter';
 import IcFilterdeleteXsmall from './IcFilterdeleteXsmall';
@@ -240,6 +241,7 @@ import IcLocation from './IcLocation';
 import IcLock from './IcLock';
 import IcLockerXlarge from './IcLockerXlarge';
 import IcMailbox from './IcMailbox';
+import IcManufactureDateLine from './IcManufactureDateLine';
 import IcMapPin from './IcMapPin';
 import IcMap from './IcMap';
 import IcMaximize from './IcMaximize';
@@ -291,9 +293,11 @@ import IcPodium from './IcPodium';
 import IcPopup from './IcPopup';
 import IcPreorderMedium from './IcPreorderMedium';
 import IcPreview from './IcPreview';
+import IcPriceLine from './IcPriceLine';
 import IcPriceMedium from './IcPriceMedium';
 import IcProceeding from './IcProceeding';
 import IcProcessingXsmall from './IcProcessingXsmall';
+import IcPurchaseDateLine from './IcPurchaseDateLine';
 import IcPush from './IcPush';
 import IcQrcode from './IcQrcode';
 import IcQuit from './IcQuit';
@@ -302,6 +306,8 @@ import IcRatioMedium from './IcRatioMedium';
 import IcReadingGlassCheckLine from './IcReadingGlassCheckLine';
 import IcReceiverMedium from './IcReceiverMedium';
 import IcRefresh from './IcRefresh';
+import IcRegisterDateLine from './IcRegisterDateLine';
+import IcRepeatXsmall from './IcRepeatXsmall';
 import IcRepeat from './IcRepeat';
 import IcReply from './IcReply';
 import IcReportMedium from './IcReportMedium';
@@ -350,6 +356,7 @@ import IcSummeryView from './IcSummeryView';
 import IcSympathyMedium from './IcSympathyMedium';
 import IcTable from './IcTable';
 import IcTack from './IcTack';
+import IcTagLine from './IcTagLine';
 import IcTag from './IcTag';
 import IcTargetMedium from './IcTargetMedium';
 import IcText from './IcText';
@@ -510,6 +517,7 @@ const icons = {
   'exit-full-screen-medium': IcExitFullScreenMedium,
   expected: IcExpected,
   'expense-medium': IcExpenseMedium,
+  'expiry-line': IcExpiryLine,
   'feed-view': IcFeedView,
   filter: IcFilter,
   'filterdelete-xsmall': IcFilterdeleteXsmall,
@@ -628,6 +636,7 @@ const icons = {
   lock: IcLock,
   'locker-xlarge': IcLockerXlarge,
   mailbox: IcMailbox,
+  'manufacture-date-line': IcManufactureDateLine,
   'map-pin': IcMapPin,
   map: IcMap,
   maximize: IcMaximize,
@@ -679,9 +688,11 @@ const icons = {
   popup: IcPopup,
   'preorder-medium': IcPreorderMedium,
   preview: IcPreview,
+  'price-line': IcPriceLine,
   'price-medium': IcPriceMedium,
   proceeding: IcProceeding,
   'processing-xsmall': IcProcessingXsmall,
+  'purchase-date-line': IcPurchaseDateLine,
   push: IcPush,
   qrcode: IcQrcode,
   quit: IcQuit,
@@ -690,6 +701,8 @@ const icons = {
   'reading-glass-check-line': IcReadingGlassCheckLine,
   'receiver-medium': IcReceiverMedium,
   refresh: IcRefresh,
+  'register-date-line': IcRegisterDateLine,
+  'repeat-xsmall': IcRepeatXsmall,
   repeat: IcRepeat,
   reply: IcReply,
   'report-medium': IcReportMedium,
@@ -738,6 +751,7 @@ const icons = {
   'sympathy-medium': IcSympathyMedium,
   table: IcTable,
   tack: IcTack,
+  'tag-line': IcTagLine,
   tag: IcTag,
   'target-medium': IcTargetMedium,
   text: IcText,
@@ -901,6 +915,7 @@ export {
   IcExitFullScreenMedium as ExitFullScreenMediumIcon,
   IcExpected as ExpectedIcon,
   IcExpenseMedium as ExpenseMediumIcon,
+  IcExpiryLine as ExpiryLineIcon,
   IcFeedView as FeedViewIcon,
   IcFilter as FilterIcon,
   IcFilterdeleteXsmall as FilterdeleteXsmallIcon,
@@ -1019,6 +1034,7 @@ export {
   IcLock as LockIcon,
   IcLockerXlarge as LockerXlargeIcon,
   IcMailbox as MailboxIcon,
+  IcManufactureDateLine as ManufactureDateLineIcon,
   IcMapPin as MapPinIcon,
   IcMap as MapIcon,
   IcMaximize as MaximizeIcon,
@@ -1070,9 +1086,11 @@ export {
   IcPopup as PopupIcon,
   IcPreorderMedium as PreorderMediumIcon,
   IcPreview as PreviewIcon,
+  IcPriceLine as PriceLineIcon,
   IcPriceMedium as PriceMediumIcon,
   IcProceeding as ProceedingIcon,
   IcProcessingXsmall as ProcessingXsmallIcon,
+  IcPurchaseDateLine as PurchaseDateLineIcon,
   IcPush as PushIcon,
   IcQrcode as QrcodeIcon,
   IcQuit as QuitIcon,
@@ -1081,6 +1099,8 @@ export {
   IcReadingGlassCheckLine as ReadingGlassCheckLineIcon,
   IcReceiverMedium as ReceiverMediumIcon,
   IcRefresh as RefreshIcon,
+  IcRegisterDateLine as RegisterDateLineIcon,
+  IcRepeatXsmall as RepeatXsmallIcon,
   IcRepeat as RepeatIcon,
   IcReply as ReplyIcon,
   IcReportMedium as ReportMediumIcon,
@@ -1129,6 +1149,7 @@ export {
   IcSympathyMedium as SympathyMediumIcon,
   IcTable as TableIcon,
   IcTack as TackIcon,
+  IcTagLine as TagLineIcon,
   IcTag as TagIcon,
   IcTargetMedium as TargetMediumIcon,
   IcText as TextIcon,
